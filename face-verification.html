@@ -1,0 +1,312 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>TalaBukas — Face Verification</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap">
+<style>
+:root{
+    --primary:#6366f1;
+    --success:#10b981;
+    --danger:#ef4444;
+    --dark-bg:#0f172a;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+    font-family:'Poppins',sans-serif;
+    background:linear-gradient(135deg,var(--dark-bg),#1e293b);
+    min-height:100vh;
+    color:#fff;
+    padding:20px;
+}
+.container{
+    max-width:900px;
+    margin:0 auto;
+}
+.header{
+    background:rgba(255,255,255,0.1);
+    backdrop-filter:blur(20px);
+    padding:24px 32px;
+    border-radius:20px;
+    margin-bottom:32px;
+    border:1px solid rgba(255,255,255,0.1);
+}
+.header h1{
+    font-size:28px;
+    background:linear-gradient(135deg,#60a5fa,#ec4899);
+    -webkit-background-clip:text;
+    background-clip:text;
+    -webkit-text-fill-color:transparent;
+}
+.content{
+    background:rgba(255,255,255,0.08);
+    backdrop-filter:blur(20px);
+    padding:32px;
+    border-radius:20px;
+    border:1px solid rgba(255,255,255,0.1);
+    text-align:center;
+}
+.camera-frame{
+    width:100%;
+    max-width:500px;
+    height:400px;
+    margin:0 auto 24px;
+    border-radius:20px;
+    overflow:hidden;
+    background:#000;
+    position:relative;
+}
+.camera-frame video{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+}
+.placeholder{
+    position:absolute;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:rgba(0,0,0,0.8);
+    font-size:48px;
+}
+.status{
+    padding:16px;
+    background:rgba(99,102,241,0.2);
+    border-radius:12px;
+    margin-bottom:24px;
+    font-weight:600;
+}
+.status.success{background:rgba(16,185,129,0.2);color:#10b981}
+.status.error{background:rgba(239,68,68,0.2);color:#ef4444}
+.btn{
+    padding:14px 32px;
+    background:linear-gradient(135deg,var(--primary),#8b5cf6);
+    border:none;
+    border-radius:12px;
+    color:#fff;
+    font-weight:700;
+    font-size:16px;
+    cursor:pointer;
+    transition:all 0.3s;
+    margin:0 8px;
+}
+.btn:hover{
+    transform:translateY(-2px);
+    box-shadow:0 8px 25px rgba(99,102,241,0.4);
+}
+.btn-secondary{
+    background:rgba(255,255,255,0.1);
+}
+.id-section{
+    margin-top:32px;
+    padding:24px;
+    background:rgba(255,255,255,0.05);
+    border-radius:12px;
+}
+.id-preview{
+    max-width:300px;
+    max-height:250px;
+    border-radius:12px;
+    margin:16px auto;
+    display:block;
+}
+</style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>🔐 Face Verification System</h1>
+        <p style="margin-top:8px;color:rgba(255,255,255,0.7);">Please center your face in the frame for verification</p>
+    </div>
+
+    <div class="content">
+        <div class="camera-frame">
+            <video id="video" autoplay muted playsinline></video>
+            <div class="placeholder" id="placeholder">📷</div>
+        </div>
+
+        <div class="status" id="status">Ready to scan. Click "Start Camera" to begin.</div>
+
+        <div>
+            <button class="btn" onclick="startCamera()">Start Camera</button>
+            <button class="btn btn-secondary" onclick="stopCamera()">Stop Camera</button>
+            <button class="btn" onclick="verifyFace()">✓ Verify & Match</button>
+        </div>
+
+        <div class="id-section">
+            <h3 style="margin-bottom:16px;">Reference ID Photo</h3>
+            <img id="idPreview" class="id-preview" style="display:none" />
+            <p id="idStatus" style="color:rgba(255,255,255,0.6);font-size:14px;">Loading reference photo...</p>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+<script>
+const FACE_PHOTO_KEY = 'talabukas_pending_id_photo';
+const FACE_VERIFY_KEY = 'talabukas_face_verification';
+const THRESHOLD = 0.45;
+
+let video = document.getElementById('video');
+let stream = null;
+let modelsLoaded = false;
+let idDescriptor = null;
+let idPhotoData = null;
+
+// Load ID photo
+loadIdPhoto();
+
+// Load face recognition models
+loadModels();
+
+async function loadModels() {
+    try {
+        document.getElementById('status').textContent = 'Loading face recognition models...';
+        
+        const MODEL_URL = 'https://raw.githubusercontent.com/justadudewhohacks/face-api.js/master/weights';
+        
+        await Promise.all([
+            faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+            faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+            faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
+        ]);
+        
+        modelsLoaded = true;
+        document.getElementById('status').textContent = 'Models loaded. Ready to verify.';
+    } catch (error) {
+        console.error('Error loading models:', error);
+        document.getElementById('status').textContent = 'Error loading models. Please refresh.';
+        document.getElementById('status').className = 'status error';
+    }
+}
+
+function loadIdPhoto() {
+    const photoDataStr = localStorage.getItem(FACE_PHOTO_KEY);
+    
+    if (!photoDataStr) {
+        document.getElementById('idStatus').textContent = 'No reference photo found. Please upload ID first.';
+        return;
+    }
+    
+    try {
+        idPhotoData = JSON.parse(photoDataStr);
+        const preview = document.getElementById('idPreview');
+        preview.src = idPhotoData.dataUrl;
+        preview.style.display = 'block';
+        document.getElementById('idStatus').textContent = 'Reference photo loaded successfully.';
+    } catch (error) {
+        document.getElementById('idStatus').textContent = 'Error loading reference photo.';
+    }
+}
+
+async function startCamera() {
+    try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+        video.srcObject = stream;
+        document.getElementById('placeholder').style.display = 'none';
+        document.getElementById('status').textContent = 'Camera started. Position your face in the frame.';
+    } catch (error) {
+        document.getElementById('status').textContent = 'Camera access denied or not available.';
+        document.getElementById('status').className = 'status error';
+    }
+}
+
+function stopCamera() {
+    if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+        video.srcObject = null;
+        document.getElementById('placeholder').style.display = 'flex';
+        document.getElementById('status').textContent = 'Camera stopped.';
+    }
+}
+
+async function verifyFace() {
+    if (!modelsLoaded) {
+        alert('Models are still loading. Please wait.');
+        return;
+    }
+    
+    if (!idPhotoData) {
+        alert('No reference photo found. Please upload ID first.');
+        return;
+    }
+    
+    if (!stream) {
+        alert('Please start the camera first.');
+        return;
+    }
+    
+    document.getElementById('status').textContent = '🔍 Scanning face...';
+    
+    try {
+        // Get ID photo descriptor
+        if (!idDescriptor) {
+            const idImg = await faceapi.fetchImage(idPhotoData.dataUrl);
+            const idDetection = await faceapi
+                .detectSingleFace(idImg, new faceapi.TinyFaceDetectorOptions())
+                .withFaceLandmarks()
+                .withFaceDescriptor();
+            
+            if (!idDetection) {
+                throw new Error('No face detected in ID photo');
+            }
+            
+            idDescriptor = idDetection.descriptor;
+        }
+        
+        // Detect face in video
+        const detection = await faceapi
+            .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions())
+            .withFaceLandmarks()
+            .withFaceDescriptor();
+        
+        if (!detection) {
+            document.getElementById('status').textContent = '❌ No face detected. Please try again.';
+            document.getElementById('status').className = 'status error';
+            return;
+        }
+        
+        // Compare faces
+        const distance = faceapi.euclideanDistance(idDescriptor, detection.descriptor);
+        const match = distance < THRESHOLD;
+        
+        // Store result
+        const result = {
+            verified: match,
+            verifiedAt: Date.now(),
+            matchScore: Number((1 - distance).toFixed(3)),
+            photoSignature: idPhotoData.signature
+        };
+        
+        localStorage.setItem(FACE_VERIFY_KEY, JSON.stringify(result));
+        
+        if (match) {
+            document.getElementById('status').textContent = `✅ Face verified! Match score: ${(result.matchScore * 100).toFixed(1)}%`;
+            document.getElementById('status').className = 'status success';
+            
+            setTimeout(() => {
+                alert('✅ Face verification successful! You can now close this window and submit the registration form.');
+                window.close();
+            }, 2000);
+        } else {
+            document.getElementById('status').textContent = `❌ Face verification failed. Distance: ${distance.toFixed(2)}`;
+            document.getElementById('status').className = 'status error';
+            
+            localStorage.setItem(FACE_VERIFY_KEY, JSON.stringify(result));
+        }
+        
+    } catch (error) {
+        console.error('Verification error:', error);
+        document.getElementById('status').textContent = `❌ Error: ${error.message}`;
+        document.getElementById('status').className = 'status error';
+    }
+}
+
+// Cleanup on close
+window.addEventListener('beforeunload', stopCamera);
+</script>
+</body>
+</html>

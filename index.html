@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TalaBukas - Login</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <!-- Floating Orbs -->
+    <div class="orb orb1"></div>
+    <div class="orb orb2"></div>
+    <div class="orb orb3"></div>
+
+    <div class="main-container">
+        <div class="form-container">
+
+            <!-- LOGIN FORM -->
+            <div id="login-form">
+                <div class="logo-header">
+                    <svg width="60" height="60" viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="30" cy="30" r="28" fill="url(#gradient)" stroke="white" stroke-width="4"/>
+                        <path d="M30 15L35 25H25L30 15Z" fill="white"/>
+                        <rect x="20" y="27" width="20" height="18" rx="2" fill="white"/>
+                        <defs>
+                            <linearGradient id="gradient" x1="0" y1="0" x2="60" y2="60">
+                                <stop offset="0%" stop-color="#667eea"/>
+                                <stop offset="100%" stop-color="#764ba2"/>
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </div>
+                <h2>Welcome Back</h2>
+                <p class="subtitle">Sign in to your TalaBukas account</p>
+
+                <div class="input-field">
+                    <div class="icon person"></div>
+                    <input type="text" id="login-username" placeholder="Username/Email" autocomplete="username">
+                </div>
+
+                <div class="input-field">
+                    <div class="icon lock-outline"></div>
+                    <input type="password" id="login-password" placeholder="Password" autocomplete="current-password">
+                </div>
+
+                <button class="button" onclick="login()">LOG IN</button>
+
+                <div class="links">
+                    <a href="#" onclick="showSignUp(); return false;">Create Account</a>
+                    <a href="#" onclick="showForgotPassword(); return false;">Forgot Password?</a>
+                </div>
+
+                <div id="login-error" class="error-message"></div>
+            </div>
+
+            <!-- SIGN UP FORM -->
+            <div id="signup-form" style="display:none;">
+                <div class="logo-header">
+                    <svg width="60" height="60" viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="30" cy="30" r="28" fill="url(#gradient2)" stroke="white" stroke-width="4"/>
+                        <path d="M30 15L35 25H25L30 15Z" fill="white"/>
+                        <rect x="20" y="27" width="20" height="18" rx="2" fill="white"/>
+                        <defs>
+                            <linearGradient id="gradient2" x1="0" y1="0" x2="60" y2="60">
+                                <stop offset="0%" stop-color="#667eea"/>
+                                <stop offset="100%" stop-color="#764ba2"/>
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </div>
+                <h2>Create Account</h2>
+                <p class="subtitle">Join TalaBukas Financial Cooperative</p>
+
+                <div class="input-field">
+                    <div class="icon person"></div>
+                    <input type="text" id="signup-username" placeholder="Username/Email" autocomplete="username">
+                    <div id="signup-username-error" class="error-message"></div>
+                </div>
+
+                <div class="input-field">
+                    <div class="icon lock-outline"></div>
+                    <input type="password" id="signup-password" placeholder="Password" autocomplete="new-password">
+                    <div id="signup-password-error" class="error-message"></div>
+                </div>
+
+                <div class="input-field">
+                    <div class="icon lock-outline"></div>
+                    <input type="password" id="signup-confirm-password" placeholder="Confirm Password" autocomplete="new-password">
+                    <div id="signup-confirm-password-error" class="error-message"></div>
+                </div>
+
+                <button class="button" onclick="signUp()">SIGN UP</button>
+
+                <div class="form-switch" onclick="showLogin()">Already have an account? <strong>Log In</strong></div>
+            </div>
+
+            <!-- FORGOT PASSWORD FORM -->
+            <div id="forgot-password-form" style="display:none;">
+                <div class="logo-header">
+                    <svg width="60" height="60" viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="30" cy="30" r="28" fill="url(#gradient3)" stroke="white" stroke-width="4"/>
+                        <path d="M30 15L35 25H25L30 15Z" fill="white"/>
+                        <rect x="20" y="27" width="20" height="18" rx="2" fill="white"/>
+                        <defs>
+                            <linearGradient id="gradient3" x1="0" y1="0" x2="60" y2="60">
+                                <stop offset="0%" stop-color="#667eea"/>
+                                <stop offset="100%" stop-color="#764ba2"/>
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </div>
+                <h2>Reset Password</h2>
+                <p class="subtitle">Enter your email and new password</p>
+
+                <div class="input-field">
+                    <div class="icon email"></div>
+                    <input type="text" id="fp-email" placeholder="Enter Email" autocomplete="email">
+                    <div id="fp-email-error" class="error-message"></div>
+                </div>
+
+                <div class="input-field">
+                    <div class="icon lock-outline"></div>
+                    <input type="password" id="fp-new-password" placeholder="New Password" autocomplete="new-password">
+                    <div id="fp-new-password-error" class="error-message"></div>
+                </div>
+
+                <div class="input-field">
+                    <div class="icon lock-outline"></div>
+                    <input type="password" id="fp-confirm-password" placeholder="Confirm Password" autocomplete="new-password">
+                    <div id="fp-confirm-password-error" class="error-message"></div>
+                </div>
+
+                <button class="button" onclick="resetPassword()">RESET PASSWORD</button>
+
+                <div class="form-switch" onclick="showLogin()">Back to <strong>Login</strong></div>
+            </div>
+
+        </div>
+    </div>
+
+    <script src="utils.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
